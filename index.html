@@ -2065,7 +2065,8 @@
 
       const recordings = selected.map(r=>{
         const d = parseDateSortable(r.DATE).label || clean(r.DATE);
-        return `${clean(r.TITLE)} — ${clean(r.VENUE)} — ${d}`;
+        const fields = [r.TITLE, r.PRODUCTION, r.VENUE, d, r.MASTER];
+        return `- ${fields.map(clean).filter(Boolean).join(" | ")}`;
       }).join("\n");
 
       document.getElementById("requestStatus").textContent = "Sending...";
