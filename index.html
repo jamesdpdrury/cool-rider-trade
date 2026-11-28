@@ -2085,7 +2085,8 @@
       const {day, month, year, hour, minute} = Object.fromEntries(
         timestamp.map(({type, value})=>[type, value])
       );
-      const subject = `Videos Request on ${day}/${month}/${year} - ${hour}:${minute}`;
+      const subjectName = name.replace(/\s+/g, " ");
+      const subject = `Videos Request by ${subjectName} - ${day}/${month}/${year} - ${hour}:${minute}`;
 
       document.getElementById("requestStatus").textContent = "Sending...";
 
