@@ -965,7 +965,7 @@
       <button class="modal-close" id="requestCloseBtn">✕</button>
       <h2>Submit Request</h2>
 
-      <div id="requestList" style="font-size:0.95rem; color:rgba(0,0,0,0.8);"></div>
+      <ul id="requestList" style="font-size:0.95rem; color:rgba(0,0,0,0.8); padding-inline-start:1.25rem;"></ul>
 
       <div class="form-row">
         <input id="reqName" type="text" placeholder="Your name" />
@@ -2032,18 +2032,24 @@
        REQUEST MODAL + EMAILJS
     ========================== */
 
+    function requestRecordingLabel(row){
+      const date = parseDateSortable(row.DATE).label || clean(row.DATE);
+      return [row.TITLE, row.PRODUCTION, row.VENUE, date, row.MASTER]
+        .map(clean).filter(Boolean).join(" | ");
+    }
+
     function openRequest(){
       if(selected.length === 0){
         alert("Select at least 1 recording first.");
         return;
       }
 
-      const list = selected.map(r=>{
-        const d = parseDateSortable(r.DATE).label || clean(r.DATE);
-        return `• ${clean(r.TITLE)} — ${clean(r.VENUE)} — ${d}`;
-      }).join("<br>");
-
-      document.getElementById("requestList").innerHTML = list;
+      const items = selected.map(row=>{
+        const item = document.createElement("li");
+        item.textContent = requestRecordingLabel(row);
+        return item;
+      });
+      document.getElementById("requestList").replaceChildren(...items);
       document.getElementById("requestStatus").textContent = "";
       document.getElementById("requestOverlay").classList.add("open");
     }
@@ -2063,11 +2069,23 @@
         return;
       }
 
-      const recordings = selected.map(r=>{
-        const d = parseDateSortable(r.DATE).label || clean(r.DATE);
-        const fields = [r.TITLE, r.PRODUCTION, r.VENUE, d, r.MASTER];
-        return `- ${fields.map(clean).filter(Boolean).join(" | ")}`;
-      }).join("\n");
+      const recording_items = selected.map(row=>{
+        const encoraId = clean(row["ENCORA LINK"]);
+        return {
+          label: requestRecordingLabel(row),
+          url: encoraId ? `https://encora.it/recordings/${encodeURIComponent(encoraId)}` : ""
+        };
+      });
+      const recordings = recording_items.map(({label})=>`- ${label}`).join("\n");
+      const timestamp = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/London",
+        day: "2-digit", month: "2-digit", year: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).formatToParts(new Date());
+      const {day, month, year, hour, minute} = Object.fromEntries(
+        timestamp.map(({type, value})=>[type, value])
+      );
+      const subject = `Videos Request on ${day}/${month}/${year} - ${hour}:${minute}`;
 
       document.getElementById("requestStatus").textContent = "Sending...";
 
@@ -2078,6 +2096,8 @@
           encora,
           notes,
           recordings,
+          recording_items,
+          subject,
           to_email: REQUEST_TO_EMAIL
         });
 
